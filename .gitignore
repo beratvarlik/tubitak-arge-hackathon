@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.local
+.vercel
+*.log
+.playwright-mcp
+scripts/.sim-state.json
+supabase/functions/.env
+supabase/.temp
