@@ -4,25 +4,29 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Durum renkleri — cihazdaki RGB LED ile birebir aynı anlam
+        // Durum renkleri — tasarım kılavuzu ve cihaz LED'i ile uyumlu
         status: {
-          waiting: { DEFAULT: '#6B7280', soft: '#F1F2F4', ink: '#374151' }, // Bekliyor — gri
-          alerting: { DEFAULT: '#2563EB', soft: '#DBE7FE', ink: '#1E3A8A' }, // Uyarılıyor — mavi
-          open: { DEFAULT: '#EAB308', soft: '#FEF6C3', ink: '#713F12' }, // Bölme açık — sarı
-          water: { DEFAULT: '#06B6D4', soft: '#CDF7FD', ink: '#155E75' }, // Su bekleniyor — turkuaz
-          done: { DEFAULT: '#16A34A', soft: '#DCFCE7', ink: '#14532D' }, // Tamamlandı — yeşil
-          danger: { DEFAULT: '#DC2626', soft: '#FEE2E2', ink: '#7F1D1D' }, // Kaçırıldı/Engellendi — kırmızı
+          waiting: { DEFAULT: '#7A716E', soft: '#F2EEEC', ink: '#4A4A50' }, // Bekliyor — sıcak gri
+          alerting: { DEFAULT: '#D92D20', soft: '#FEF3F2', ink: '#B42318' }, // İlaç zamanı / uyarılıyor — marka kırmızısı
+          open: { DEFAULT: '#F79009', soft: '#FEF0C7', ink: '#93370D' }, // Bölme açık / uyarı — kehribar
+          water: { DEFAULT: '#F79009', soft: '#FEF0C7', ink: '#93370D' }, // Su bekleniyor — kehribar
+          done: { DEFAULT: '#12B76A', soft: '#D1FADF', ink: '#05603A' }, // Tamamlandı — yeşil
+          danger: { DEFAULT: '#D92D20', soft: '#FEF3F2', ink: '#912018' }, // Kaçırıldı / kritik — kırmızı
         },
-        // Tek vurgu rengi (durum renkleriyle karışmasın diye mor)
-        accent: { DEFAULT: '#5B4BDB', hover: '#4A3BC4', soft: '#EEEBFC', ink: '#33298F' },
+        // Marka & ana aksiyon kırmızısı
+        accent: { DEFAULT: '#D92D20', hover: '#B42318', soft: '#FEF3F2', ink: '#B42318' },
+        // Koyu yüzey (sol menü, giriş paneli, LCD çerçeve)
+        dark: { DEFAULT: '#1E1817', soft: '#3A302E', ink: '#B9B1AE' },
         // Nötrler
-        ink: { DEFAULT: '#1C1F26', muted: '#545B68', faint: '#868D99' },
-        line: '#E3E5EA',
-        canvas: '#F5F6F8',
+        ink: { DEFAULT: '#1D1D1F', muted: '#4A4A50', faint: '#7A716E' },
+        line: '#EFE9E6',
+        canvas: '#F6F2EF',
         surface: '#FFFFFF',
       },
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+        sans: ['Figtree', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        display: ['"Bricolage Grotesque"', 'Figtree', 'system-ui', 'sans-serif'],
+        mono: ['"Atkinson Hyperlegible Mono"', 'ui-monospace', 'monospace'],
       },
       // Rol ve ekran genişliğine göre değişen ölçek (bkz. src/index.css)
       fontSize: {
@@ -30,7 +34,7 @@ export default {
         body: ['var(--fs-body)', { lineHeight: '1.5' }],
         lead: ['var(--fs-lead)', { lineHeight: '1.4' }],
         title: ['var(--fs-title)', { lineHeight: '1.25', fontWeight: '700' }],
-        display: ['var(--fs-display)', { lineHeight: '1.15', fontWeight: '800' }],
+        display: ['var(--fs-display)', { lineHeight: '1.1', fontWeight: '800' }],
       },
       minHeight: {
         touch: '48px', // en küçük dokunma alanı
@@ -40,8 +44,8 @@ export default {
         card: '16px',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06)',
-        pop: '0 8px 24px rgba(16,24,40,.14)',
+        card: '0 1px 2px rgba(40,20,15,.06)',
+        pop: '0 8px 24px rgba(40,20,15,.12)',
       },
     },
   },

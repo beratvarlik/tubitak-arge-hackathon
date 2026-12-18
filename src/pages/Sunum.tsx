@@ -6,7 +6,7 @@ export default function Sunum() {
   const cols = [
     { icon: Smartphone, title: 'Hasta telefonu' },
     { icon: LayoutDashboard, title: 'Takipçi paneli' },
-    { icon: Cpu, title: 'İlaç İstasyonu' },
+    { icon: Cpu, title: 'HapFound İstasyonu' },
   ]
   return (
     <div className="flex min-h-dvh flex-col bg-canvas p-6 text-[18px]">

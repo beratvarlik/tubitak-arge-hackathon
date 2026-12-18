@@ -9,10 +9,10 @@ const base =
   'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors select-none disabled:opacity-50 disabled:pointer-events-none'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-white hover:bg-accent-hover active:bg-accent-ink',
-  secondary: 'bg-surface text-ink border border-line hover:bg-canvas',
-  ghost: 'text-ink-muted hover:bg-canvas hover:text-ink',
-  danger: 'bg-status-danger text-white hover:brightness-95',
+  primary: 'bg-[#D92D20] text-white hover:bg-[#B42318] active:bg-[#912018]',
+  secondary: 'bg-surface text-ink border border-[#E2DBD7] hover:bg-[#F6F2EF]',
+  ghost: 'text-ink-muted hover:bg-[#F6F2EF] hover:text-ink',
+  danger: 'bg-[#D92D20] text-white hover:bg-[#B42318]',
 }
 
 // md: en az 48 px (dokunma alanı). lg: hasta ana butonu, en az 56 px.

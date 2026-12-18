@@ -1,15 +1,21 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { HeartPulse, MailCheck, Pill, TriangleAlert, UserRound } from 'lucide-react'
-import { Button, Card } from '../ui'
+import { MailCheck, TriangleAlert } from 'lucide-react'
+import { BrandLogo, Button } from '../ui'
 import { DEMO_MODE, supabaseConfigured } from '../lib/supabase'
 import { DEMO_ACCOUNTS, authErrorText, homePath, useAuth } from '../lib/auth'
 import { FullScreenSpinner } from '../lib/guards'
 
 const inputCls =
-  'mt-1 block min-h-touch w-full rounded-xl border border-line bg-surface px-3 text-body font-normal outline-none focus:border-accent focus:ring-2 focus:ring-accent/20'
+  'mt-1.5 block h-[52px] w-full rounded-xl border border-[#E2DBD7] bg-surface px-3.5 text-[16px] font-normal text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20'
 
 type Mode = 'login' | 'signup'
+
+const STEPS = [
+  'Saat gelince istasyon öter, telefonunuza bildirim gelir.',
+  'Kartınızı okutunca yalnızca o saatin bölmesi açılır.',
+  'İlacın alındığı ve suyla içildiği yakınınıza anında iletilir.',
+]
 
 export default function Giris() {
   const { status, profile, signIn, signUp } = useAuth()
@@ -73,34 +79,58 @@ export default function Giris() {
   }
 
   return (
-    <div className="pt-safe pb-safe grid min-h-dvh place-items-center bg-canvas px-4 py-8">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <span className="mb-3 grid size-14 place-items-center rounded-2xl bg-accent text-white shadow-pop">
-            <Pill className="size-8" aria-hidden />
-          </span>
-          <h1 className="text-display">İlaç İstasyonu</h1>
-          <p className="mt-1 text-ink-muted">İlacınız doğru saatte, doğru kişiye, doğrulanarak.</p>
+    <div className="flex min-h-dvh flex-col bg-[#F6F2EF] lg:flex-row">
+      {/* Sol koyu marka paneli */}
+      <section className="flex flex-col justify-between gap-6 bg-[#1E1817] px-6 py-7 text-white lg:w-[46%] lg:px-14 lg:py-12">
+        <div className="flex items-center gap-3">
+          <BrandLogo size={40} />
+          <span className="font-display text-[20px] font-bold tracking-tight">HapFound</span>
         </div>
 
-        {!supabaseConfigured && (
-          <div className="mb-4 flex items-start gap-2 rounded-xl bg-status-open-soft px-3 py-2 text-meta text-status-open-ink">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Supabase bağlantısı yok: .env dosyasına VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY ekleyin.
-          </div>
-        )}
+        <div className="my-auto max-w-lg py-2 lg:py-6">
+          <h1 className="font-display text-[32px] font-extrabold leading-[1.06] sm:text-[42px] lg:text-[52px]">
+            İlacınız doğru saatte, doğru kişiye, <span className="text-[#F97066]">doğrulanarak.</span>
+          </h1>
+        </div>
 
-        <Card className="p-5">
+        <div className="hidden flex-col gap-3.5 border-t border-white/10 pt-6 lg:flex">
+          {STEPS.map((text, idx) => (
+            <div key={text} className="flex items-center gap-3 text-[15px] text-[#E9E3E0]">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full border border-white/35 text-[14px] font-bold text-white">
+                {idx + 1}
+              </span>
+              <span>{text}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Sağ form alanı */}
+      <main className="pb-safe flex flex-1 items-center justify-center px-5 py-8 lg:px-10">
+        <div className="w-full max-w-[440px] space-y-5">
+          <div>
+            <h2 className="font-display text-[28px] font-bold lg:text-[32px]">Hoş geldiniz</h2>
+            <p className="mt-1 text-body text-ink-muted">Hesabınıza giriş yapın ya da yeni hesap oluşturun.</p>
+          </div>
+
+          {!supabaseConfigured && (
+            <div className="flex items-start gap-2 rounded-xl bg-status-open-soft px-3.5 py-2.5 text-meta text-status-open-ink">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              Supabase bağlantısı yok: .env dosyasına VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY ekleyin.
+            </div>
+          )}
+
           {/* Giriş / Kayıt sekmeleri */}
-          <div role="tablist" className="mb-5 grid grid-cols-2 rounded-xl bg-canvas p-1">
+          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-[14px] bg-[#EBE5E1] p-1">
             {(['login', 'signup'] as const).map((m) => (
               <button
                 key={m}
+                type="button"
                 role="tab"
                 aria-selected={mode === m}
                 onClick={() => switchMode(m)}
-                className={`min-h-touch rounded-lg font-semibold transition-colors ${
-                  mode === m ? 'bg-surface text-ink shadow-card' : 'text-ink-muted hover:text-ink'
+                className={`min-h-[44px] rounded-[10px] text-[15px] transition-all ${
+                  mode === m ? 'bg-surface font-bold text-ink shadow-card' : 'font-semibold text-ink-muted hover:text-ink'
                 }`}
               >
                 {m === 'login' ? 'Giriş yap' : 'Kayıt ol'}
@@ -109,7 +139,7 @@ export default function Giris() {
           </div>
 
           {confirmSent ? (
-            <div className="flex flex-col items-center py-4 text-center">
+            <div className="flex flex-col items-center rounded-card border border-line bg-surface px-5 py-6 text-center shadow-card">
               <MailCheck className="mb-3 size-10 text-status-done" aria-hidden />
               <p className="font-semibold">E-postanızı kontrol edin</p>
               <p className="mt-1 text-meta text-ink-muted">
@@ -120,9 +150,9 @@ export default function Giris() {
               </Button>
             </div>
           ) : (
-            <form onSubmit={onSubmit} className="space-y-4" noValidate={false}>
+            <form onSubmit={onSubmit} className="space-y-3.5" noValidate={false}>
               {mode === 'signup' && (
-                <label className="block font-semibold">
+                <label className="block text-[15px] font-semibold">
                   Ad soyad
                   <input
                     value={fullName}
@@ -133,7 +163,7 @@ export default function Giris() {
                   />
                 </label>
               )}
-              <label className="block font-semibold">
+              <label className="block text-[15px] font-semibold">
                 E-posta
                 <input
                   type="email"
@@ -142,17 +172,19 @@ export default function Giris() {
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
                   autoCapitalize="none"
+                  placeholder="ornek@eposta.com"
                   required
                   className={inputCls}
                 />
               </label>
-              <label className="block font-semibold">
+              <label className="block text-[15px] font-semibold">
                 Şifre
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  placeholder="••••••••"
                   minLength={6}
                   required
                   className={inputCls}
@@ -167,39 +199,55 @@ export default function Giris() {
                 </p>
               )}
 
-              <Button type="submit" size="lg" block loading={busy === 'form'} disabled={busy !== null}>
+              <Button type="submit" size="lg" block className="!mt-5" loading={busy === 'form'} disabled={busy !== null}>
                 {mode === 'login' ? 'Giriş yap' : 'Hesap oluştur'}
               </Button>
             </form>
           )}
-        </Card>
 
-        {DEMO_MODE && (
-          <Card className="mt-4 p-5">
-            <p className="mb-3 text-meta font-semibold uppercase tracking-wide text-ink-faint">Demo hesapları</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button
-                variant="secondary"
-                icon={<UserRound className="size-5" />}
-                loading={busy === 'patient'}
-                disabled={busy !== null}
-                onClick={() => demoLogin('patient')}
-              >
-                Ayşe (hasta)
-              </Button>
-              <Button
-                variant="secondary"
-                icon={<HeartPulse className="size-5" />}
-                loading={busy === 'caregiver'}
-                disabled={busy !== null}
-                onClick={() => demoLogin('caregiver')}
-              >
-                Mehmet (takipçi)
-              </Button>
-            </div>
-          </Card>
-        )}
-      </div>
+          {DEMO_MODE && (
+            <>
+              <div className="flex items-center gap-3 text-[13px] font-semibold text-ink-faint">
+                <span className="h-px flex-1 bg-[#E2DBD7]" />
+                ya da demo hesabıyla deneyin
+                <span className="h-px flex-1 bg-[#E2DBD7]" />
+              </div>
+
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => demoLogin('patient')}
+                  className="flex min-h-[64px] items-center gap-3 rounded-[14px] border border-[#E2DBD7] bg-surface px-3.5 py-3 text-left transition-colors hover:border-accent/50 disabled:opacity-50"
+                >
+                  <span className="grid size-[38px] shrink-0 place-items-center rounded-full bg-[#FEE4E2] text-[14px] font-bold text-accent-ink">
+                    {busy === 'patient' ? '…' : 'AY'}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-bold text-ink">Ayşe (hasta)</span>
+                    <span className="block text-[13px] text-ink-faint">Hasta ekranı</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => demoLogin('caregiver')}
+                  className="flex min-h-[64px] items-center gap-3 rounded-[14px] border border-[#E2DBD7] bg-surface px-3.5 py-3 text-left transition-colors hover:border-ink/40 disabled:opacity-50"
+                >
+                  <span className="grid size-[38px] shrink-0 place-items-center rounded-full bg-[#EBE5E1] text-[14px] font-bold text-ink">
+                    {busy === 'caregiver' ? '…' : 'MY'}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-bold text-ink">Mehmet (takipçi)</span>
+                    <span className="block text-[13px] text-ink-faint">Takipçi ekranı</span>
+                  </span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </main>
     </div>
   )
 }

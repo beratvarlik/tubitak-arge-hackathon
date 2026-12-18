@@ -23,7 +23,7 @@ type Look = {
   caregiver?: (s: NowCardState) => string
 }
 
-/** Renkler cihazdaki LED ile aynı. Hiçbir durum yalnızca renkle anlatılmaz: ikon + etiket + cümle. */
+/** Renk kuralı: kırmızı yalnızca dikkat gerektiren kritik anlar için; tamamlanan işler yeşil, bekleyenler sade kart. */
 const LOOKS: Record<NowMode, Look> = {
   next: {
     cls: 'bg-surface text-ink border border-line',
@@ -32,35 +32,35 @@ const LOOKS: Record<NowMode, Look> = {
     message: (s) => `${formatDuration(s.msLeft ?? 0)} kaldı`,
   },
   alerting: {
-    cls: 'bg-status-alerting text-white',
+    cls: 'bg-[#FEF3F2] text-ink border border-[#FECDCA]',
     icon: BellRing,
     badge: 'İlaç zamanı',
     message: () => 'İstasyona gidip kartınızı okutun.',
     caregiver: () => 'İstasyon uyarıyor, kartın okutulması bekleniyor.',
   },
   denied: {
-    cls: 'bg-status-danger text-white',
+    cls: 'bg-accent-hover text-white',
     icon: CreditCard,
     badge: 'Kart tanınmadı',
     message: () => 'Bu kart size ait değil. Lütfen kendi kartınızı okutun.',
     caregiver: () => 'Tanınmayan bir kart okutuldu, bölme açılmadı.',
   },
   dispensing: {
-    cls: 'bg-status-open text-status-open-ink',
+    cls: 'bg-surface text-ink border border-dark',
     icon: LoaderCircle,
     badge: 'Bölme açılıyor',
     message: () => 'Kartınız tanındı, bölmeniz açılıyor…',
     caregiver: () => 'Kart tanındı, bölme açılıyor…',
   },
   pickup: {
-    cls: 'bg-status-open text-status-open-ink',
+    cls: 'bg-surface text-ink border border-dark',
     icon: PackageOpen,
     badge: 'Bölme açık',
     message: () => 'İlacınızı alın.',
     caregiver: () => 'Bölme açık, ilacın alınması bekleniyor.',
   },
   water: {
-    cls: 'bg-status-water text-status-water-ink',
+    cls: 'bg-status-water-soft text-status-water-ink border border-[#FDE68A]',
     icon: GlassWater,
     badge: 'Su bekleniyor',
     message: () => 'İlacınızı bir bardak suyla için.',
@@ -74,13 +74,13 @@ const LOOKS: Record<NowMode, Look> = {
     caregiver: () => 'Doz tamamlandı.',
   },
   missed: {
-    cls: 'bg-status-danger text-white',
+    cls: 'bg-accent-hover text-white',
     icon: CircleX,
     badge: 'Kaçırıldı',
     message: () => 'Bu doz kaçırıldı.',
   },
   blocked: {
-    cls: 'bg-status-danger text-white',
+    cls: 'bg-accent-hover text-white',
     icon: ShieldAlert,
     badge: 'Engellendi',
     message: (s) => (s.takenAt ? `Bu dozu ${withLocative(s.takenAt)} zaten aldınız.` : 'Bu dozu bugün zaten aldınız.'),
@@ -108,21 +108,21 @@ export function NowCard({ state, perspective = 'patient' }: { state: NowCardStat
   const message = (perspective === 'caregiver' && look.caregiver) || look.message
   const Icon = look.icon
   const v = state.view
-  const title = v ? `${v.med.label} ilacı · ${v.med.dose_time}` : state.mode === 'allDone' ? 'Hepsi bu kadar' : 'İlaç İstasyonu'
+  const title = v ? `${v.med.label} ilacı · ${v.med.dose_time}` : state.mode === 'allDone' ? 'Hepsi bu kadar' : 'HapFound'
 
   return (
     <section
       aria-live="polite"
       aria-label="Şu anki durum"
-      className={`rounded-card p-6 shadow-pop transition-colors duration-300 lg:p-8 ${look.cls}`}
+      className={`rounded-[20px] p-6 shadow-card transition-colors duration-300 lg:p-7 ${look.cls}`}
     >
       <div className="flex items-center gap-2 text-lead font-semibold opacity-90">
-        <Icon className={`size-7 shrink-0 ${state.mode === 'dispensing' ? 'animate-spin' : ''}`} aria-hidden />
+        <Icon className={`size-6 shrink-0 ${state.mode === 'dispensing' ? 'animate-spin' : ''}`} aria-hidden />
         {look.badge}
       </div>
-      <p className="mt-3 text-display">{title}</p>
-      {v && <p className="mt-1 text-lead opacity-90">{v.med.drug_name}</p>}
-      <p className="mt-4 text-title">{message(state)}</p>
+      <p className="font-display mt-3 text-display">{title}</p>
+      {v && <p className="mt-1 text-lead opacity-85">{v.med.drug_name}</p>}
+      <p className="mt-4 border-t border-current/10 pt-3 text-title">{message(state)}</p>
     </section>
   )
 }
