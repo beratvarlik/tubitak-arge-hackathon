@@ -13,6 +13,7 @@ import Placeholder from './pages/Placeholder'
 import HastaBugun from './pages/hasta/Bugun'
 import TakipciBugun from './pages/takipci/Bugun'
 import TakipciOlaylar from './pages/takipci/Olaylar'
+import TakipciGecmis from './pages/takipci/Gecmis'
 
 /** Bildirime dokununca service worker açık pencereye "şu sayfaya git" der (public/sw.js) */
 function useServiceWorkerNavigation() {
@@ -77,7 +78,7 @@ export default function App() {
       >
         <Route index element={<TakipciBugun />} />
         <Route path="olaylar" element={<TakipciOlaylar />} />
-        <Route path="gecmis" element={<Placeholder title="Geçmiş ve AI risk raporu" prompt={13} />} />
+        <Route path="gecmis" element={<TakipciGecmis />} />
         <Route path="ayarlar" element={<Ayarlar />} />
         <Route path="*" element={<NotFound inline />} />
       </Route>
