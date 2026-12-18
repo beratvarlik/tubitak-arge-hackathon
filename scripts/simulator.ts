@@ -12,9 +12,13 @@
  *   npm run sim -- ilac-alinmadi        → bölme açılır, ilaç alınmaz → PILL_NOT_TAKEN
  *   npm run sim -- kacirildi            → uyarı süresi dolar → DOSE_MISSED
  *   npm run sim -- sifirla              → bugünü sıfırla (RESET_TODAY), sonra cihaz gibi çalışır
+ * Cihaz gibi çalışırken ilaç saati gelince kendiliğinden öter ve kart bekler:
+ *   terminalde  k  → kayıtlı kart okutulur,  y → tanınmayan kart.  Uygulamadan DISPENSE_NOW da kart sayılır.
+ *   Kimse okutmazsa 30 dk (demo modunda 60 sn) sonra DOSE_MISSED.
  * Seçenekler:
  *   --slot 2     bölme (varsayılan: saati en yakın geçmiş ilaç, yoksa 1)
  *   --once       senaryo bitince çık
+ *   --demo       demo modunu aç (kısa süreler: hatırlatma 1 dk, kaçırma 2 dk);  --demo-kapat  kapatır
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -141,6 +145,9 @@ let state: DeviceState = 'IDLE'
 let currentSlot: number | null = null
 let demoMode = false
 let busy = false
+/** Saatinde ötüp kart beklerken: okunan kart buraya düşer */
+let waitingCard: ((uid: string) => void) | null = null
+const alertedToday = new Set<string>() // aynı doz için bir kez öt
 let schedule: { slot: number; label: string; drug_name: string; dose_time: string; active: boolean }[] = []
 const offlineQueue: unknown[] = []
 
@@ -317,6 +324,36 @@ const scenarios: Record<string, (slot: number) => Promise<void>> = {
     await setState('IDLE', null)
   },
 
+  /** İlaç saati geldi: öt, kart bekle (gerçek cihazın asıl akışı) */
+  async saat(slot) {
+    const alertedAt = Date.now()
+    await alert(slot)
+    const timeoutMs = demoMode ? 60_000 : 30 * 60_000
+    info(`  ⏳ kart bekleniyor (${demoMode ? '60 sn' : '30 dk'}) · terminalde ${c.bold}k${c.reset}${c.gray} = kayıtlı kart, ${c.bold}y${c.reset}${c.gray} = tanınmayan kart · uygulamadan "Şimdi ver" de olur`)
+    while (true) {
+      const left = timeoutMs - (Date.now() - alertedAt)
+      const uid = left > 0
+        ? await new Promise<string | null>((resolve) => {
+            const t = setTimeout(() => { waitingCard = null; resolve(null) }, left)
+            waitingCard = (u) => { clearTimeout(t); waitingCard = null; resolve(u) }
+          })
+        : null
+      if (uid === null) {
+        await setState('MISSED', slot)
+        info('  🔴 kırmızı LED · LCD: "Doz kaçırıldı"')
+        await sendEvent('DOSE_MISSED', slot, { scheduled: slotTime(slot) })
+        await sleep(3000)
+        return setState('IDLE', null)
+      }
+      if (uid === PATIENT_UID) return dispenseAndTake(slot, alertedAt)
+      info(`  💳 kart okundu: ${uid} (kayıtsız)`)
+      await setState('DENIED', slot)
+      await sendEvent('RFID_DENIED', slot, { uid })
+      await sleep(1500)
+      await setState('ALERTING', slot)
+    }
+  },
+
   async sifirla() {
     const r = await rest('POST', 'rpc/reset_today', { p_device_id: DEVICE_ID })
     log(c.green, `Bugün sıfırlandı: ${r.deleted_events} olay silindi, ${r.reset_doses} doz "Bekliyor" yapıldı.`)
@@ -359,6 +396,11 @@ async function pollCommands() {
     log(c.magenta, `  ↓ komut #${cmd.id} ${cmd.type} ${c.dim}${JSON.stringify(cmd.payload)}`)
     switch (cmd.type) {
       case 'DISPENSE_NOW': {
+        if (waitingCard) { // saatinde ötüyor: uygulamadan gelen komut kart okutmak sayılır
+          await markDone(cmd.id)
+          waitingCard(PATIENT_UID)
+          return
+        }
         if (busy) { info('    (senaryo sürüyor, komut sonra işlenecek)'); return }
         const slot = Number(cmd.payload?.slot) || defaultSlot()
         await markDone(cmd.id)
@@ -375,6 +417,7 @@ async function pollCommands() {
         break
       }
       case 'RESET_TODAY':
+        alertedToday.clear()
         memory = { date: today(), taken: {} }
         saveMemory(memory)
         await setState('IDLE', null)
@@ -415,6 +458,11 @@ async function main() {
       process.exit(1)
     }
     demoMode = rows[0].demo_mode
+    if (args.includes('--demo') || args.includes('--demo-kapat')) {
+      demoMode = args.includes('--demo')
+      await rest('PATCH', `devices?id=eq.${DEVICE_ID}`, { demo_mode: demoMode })
+    }
+    info(`Demo modu: ${demoMode ? 'AÇIK (hatırlatma 1 dk, kaçırma 2 dk)' : 'kapalı (hatırlatma 10 dk, kaçırma 30 dk)'}`)
   } catch (e) {
     fail(`Supabase'e bağlanılamadı: ${(e as Error).message}`)
     process.exit(1)
@@ -434,6 +482,33 @@ async function main() {
   // Komut döngüsü: önceki tur bitmeden yenisi başlamasın
   const loop = async () => { await pollCommands(); setTimeout(loop, POLL_MS) }
   loop()
+  setInterval(clockTick, 5000) // ESP32: RTC/NTP saatiyle programı karşılaştır
+  clockTick()
+  listenKeys()
+}
+
+/** İlaç saati geldi mi? (aynı dakika, bugün alınmamış, henüz ötülmemiş) */
+function clockTick() {
+  if (memory.date !== today()) { memory = { date: today(), taken: {} }; alertedToday.clear() }
+  if (busy) return
+  const now = hhmm()
+  const due = schedule.find((s) => s.active && s.dose_time === now && !memory.taken[s.slot] && !alertedToday.has(doseKey(s.slot)))
+  if (!due) return
+  alertedToday.add(doseKey(due.slot))
+  void runScenario('saat', due.slot)
+}
+
+/** Terminal tuşları: k = kayıtlı kart, y = tanınmayan kart (yalnızca kart beklenirken) */
+function listenKeys() {
+  if (!process.stdin.isTTY) return
+  process.stdin.setRawMode(true)
+  process.stdin.setEncoding('utf8')
+  process.stdin.on('data', (key: string) => {
+    if (key === '') process.emit('SIGINT')
+    if (!waitingCard) return
+    if (key === 'k') waitingCard(PATIENT_UID)
+    if (key === 'y') waitingCard(UNKNOWN_UID)
+  })
 }
 
 process.on('SIGINT', () => { console.log(`\n${c.dim}Simülatör kapandı (panelde 30 sn sonra "çevrimdışı" görünür).${c.reset}`); process.exit(0) })

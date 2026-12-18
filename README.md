@@ -10,9 +10,11 @@ cp .env.example .env        # VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY'i dold
 npm run dev
 ```
 
-Veritabanı: Supabase SQL Editor'da sırayla `supabase/migrations/001…004` dosyalarını, sonra `supabase/seed.sql`'i çalıştırın.
+Veritabanı: Supabase SQL Editor'da sırayla `supabase/migrations/001…006` dosyalarını (006'dan önce `dose-scheduler` fonksiyonunu deploy edin), sonra `supabase/seed.sql`'i çalıştırın.
 
-Cihaz simülatörü: `npm run sim -- normal` (senaryolar: normal, cift-doz, yetkisiz-kart, ilac-alinmadi, kacirildi, sifirla).
+Cihaz simülatörü: `npm run sim -- normal` (senaryolar: normal, cift-doz, yetkisiz-kart, ilac-alinmadi, kacirildi, saat, sifirla).
+`npm run sim` cihaz gibi çalışır: ilaç saati gelince öter ve kart bekler (terminalde `k` = kart, `y` = tanınmayan kart).
+`--demo` demo modunu açar (hatırlatma 1 dk, kaçırma 2 dk).
 
 ## Bildirimler (Web Push)
 
@@ -59,3 +61,18 @@ service role anahtarıyla istenen kullanıcılara gönderir; 404/410 dönen abon
 - Uygulama **HTTPS** üzerinden açılmalı (Vercel adresi). `http://192.168…` ile iPhone'da push çalışmaz.
 - Safari'de açın → Paylaş → Ana Ekrana Ekle → Ana Ekrandaki simgeden açın → Ayarlar → **Bildirimleri aç** → **Test bildirimi gönder**.
 - Ekranı kilitleyin: bildirim kilit ekranında görünür; dokununca uygulama ilgili sayfada açılır.
+
+## İlaç saati bildirimi ve kaçırma takibi
+
+- `pg_cron` her dakika `dose-scheduler` Edge Function'ını çağırır (`006_cron.sql`).
+- Kararları SQL'deki `scheduler_tick()` verir (`005_scheduler.sql`): saat gelince hastaya bildirim, 10 dk sonra
+  hatırlatma, 30 dk sonra alınmadıysa `DOSE_MISSED` olayı + takipçilere bildirim, istasyon 5 dk sessizse
+  takipçilere günde bir uyarı. Demo modunda 1 dk / 2 dk. Her bildirim `notifications_log` ile bir kez gider.
+- İlaç programı değişince cihaza otomatik `SYNC_SCHEDULE` komutu gider.
+
+```bash
+npx supabase functions deploy dose-scheduler --no-verify-jwt --use-api --project-ref <proje-ref>
+```
+
+Cron görevini görmek: SQL Editor'da `select * from cron.job_run_details order by start_time desc limit 5;`
+Kapatmak: `select cron.unschedule('dose-scheduler');`

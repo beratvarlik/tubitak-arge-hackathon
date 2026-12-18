@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { RotateCw, TriangleAlert, UserSearch, WifiOff, X } from 'lucide-react'
 import { AppShell } from './AppShell'
 import { CAREGIVER_NAV } from './navs'
@@ -29,6 +29,7 @@ export function CaregiverLayout() {
   const { profile } = useAuth()
   const { pathname } = useLocation()
   const { patients, status, reload } = useCaregiverPatients(profile!.id)
+  const [params, setParams] = useSearchParams()
   const [selectedId, setSelectedId] = useState(() => localStorage.getItem(SELECTED_KEY))
   const selected = patients.find((p) => p.patientId === selectedId) ?? patients[0]
 
@@ -36,6 +37,17 @@ export function CaregiverLayout() {
     localStorage.setItem(SELECTED_KEY, id)
     setSelectedId(id)
   }
+
+  // Bildirimden gelindiyse (/takipci?hasta=<id>) o hastayı seç, sonra adresi sadeleştir
+  const fromLink = params.get('hasta')
+  useEffect(() => {
+    if (!fromLink || status !== 'ready') return
+    if (patients.some((p) => p.patientId === fromLink)) choose(fromLink)
+    setParams((p) => {
+      p.delete('hasta')
+      return p
+    }, { replace: true })
+  }, [fromLink, status])
 
   // Hasta yokken de Ayarlar (çıkış) açılabilsin
   const onSettings = pathname.startsWith('/takipci/ayarlar')
@@ -88,6 +100,7 @@ function CaregiverShell({ patients, onChoose }: { patients: FollowedPatient[]; o
       role="caregiver"
       nav={CAREGIVER_NAV}
       lastSeen={lastSeen}
+      demoMode={device?.demo_mode}
       aside={<EventFeed perspective="caregiver" patientName={firstName(patient.fullName)} />}
       banner={
         <>

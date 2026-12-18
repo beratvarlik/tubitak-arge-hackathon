@@ -17,5 +17,5 @@ function PatientShell() {
   const { device, status } = usePatientToday()
   // Veri gelene kadar "Bağlanıyor", cihaz yoksa "Çevrimdışı"
   const lastSeen = status === 'loading' ? undefined : (device?.last_seen ?? null)
-  return <AppShell role="patient" nav={PATIENT_NAV} lastSeen={lastSeen} aside={<EventFeed perspective="patient" showUpcoming />} />
+  return <AppShell role="patient" nav={PATIENT_NAV} lastSeen={lastSeen} demoMode={device?.demo_mode} aside={<EventFeed perspective="patient" showUpcoming />} />
 }

@@ -34,7 +34,7 @@ Sunum bilgisayardan yapılacak: her ekran hem 390 px telefon hem 1440×900 masa�
 Tam plan, veri sözleşmesi ve prompt listesi (Prompt 1–14): `Doğrulamalı AI İlaç İstasyonu – Hackathon Planı.pdf`
 
 ## Veritabanı (Prompt 2 ile kesinleşti)
-- Şema: `supabase/migrations/` altındaki dosyalar sırayla (001 şema, 002 reset_today, 003 tablo yetkileri, 004 register_push), sonra `supabase/seed.sql` (tekrar çalıştırılabilir).
+- Şema: `supabase/migrations/` altındaki dosyalar sırayla (001 şema, 002 reset_today, 003 tablo yetkileri, 004 register_push, 005 scheduler_tick, 006 cron), sonra `supabase/seed.sql` (tekrar çalıştırılabilir).
 - Yeni Supabase projeleri tablolara otomatik yetki vermez: her yeni tablo için `grant` yazılmalı (bkz. 003), yoksa "permission denied".
 - Simülatör: `npm run sim -- <senaryo>` (`scripts/simulator.ts`), ESP32 REST çağrılarının başvuru kodu.
 - Demo hesapları: `ayse.demo@example.com` (hasta), `mehmet.demo@example.com` (takipçi), şifre `Demo1234!`.
@@ -49,3 +49,10 @@ Tam plan, veri sözleşmesi ve prompt listesi (Prompt 1–14): `Doğrulamalı AI
 - Edge Function `supabase/functions/send-push/index.ts`: bağımlılıksız, tek dosya (Web Push WebCrypto ile). Diğer fonksiyonlar service role anahtarıyla `POST /functions/v1/send-push {user_ids,title,body,url,tag}` çağırır. Verify JWT kapalı deploy edilir.
 - VAPID: `npm run vapid` → gizli anahtar `supabase/functions/.env` (git dışı, Supabase secret), açık anahtar `.env` `VITE_VAPID_PUBLIC_KEY`. Ayrıntı README'de.
 - Abonelik kaydı `register_push` RPC ile (aynı telefonda hesap değişince devralır); çıkışta bu cihazın aboneliği silinir.
+
+## Zamanlayıcı (Prompt 8 ile kesinleşti)
+- `scheduler_tick(p_now)` (005) tüm kararları verir ve `notify_once` ile tekrarı engeller; idempotent, yalnızca service_role çağırır. Zamanı parametreyle verilerek test edilir.
+- Sunucu "kaçırıldı"yı `dose_instances`'a yazmaz: `payload.source = 'server'` olan `DOSE_MISSED` olayı ekler (cihaz çevrimiçiyse 1 dk pay verir).
+- `dose-scheduler` Edge Function'ı kimlik istemez (idempotent), `--no-verify-jwt` ile deploy edilir; bildirimleri `send-push`'a service role ile iletir.
+- `medications` değişince trigger cihaza `SYNC_SCHEDULE` komutu bırakır (bekleyen varsa eklemez).
+- Bildirim türleri (`notifications_log.kind`): dose_due, dose_reminder, missed, device_offline.

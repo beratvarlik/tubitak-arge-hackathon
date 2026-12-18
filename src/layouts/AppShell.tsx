@@ -13,6 +13,8 @@ type Props = {
   nav: NavItem[]
   /** Cihazın son sinyali (undefined: henüz bilinmiyor) */
   lastSeen?: string | null
+  /** Cihaz demo modunda mı (kısa süreler) — başlıkta küçük etiket */
+  demoMode?: boolean
   /** Masaüstü sağ panel içeriği */
   aside?: ReactNode
   /** İçeriğin üstünde, başlığın altında (uyarı bantları, hasta seçici) */
@@ -27,7 +29,7 @@ type Props = {
  *  - Masaüstü (≥1024 px): 240 px menü | içerik | 360 px canlı olay paneli.
  * Outlet tek kez çizilir; yerleşim CSS ile değişir.
  */
-export function AppShell({ role, nav, lastSeen, aside, banner, children }: Props) {
+export function AppShell({ role, nav, lastSeen, demoMode = false, aside, banner, children }: Props) {
   const isDesktop = useIsDesktop()
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -83,14 +85,20 @@ export function AppShell({ role, nav, lastSeen, aside, banner, children }: Props
               </span>
               <span className="truncate text-lead font-bold">{current?.label ?? 'İlaç İstasyonu'}</span>
             </div>
-            <OnlineBadge lastSeen={lastSeen} />
+            <div className="flex shrink-0 items-center gap-1.5">
+              {demoMode && <DemoTag />}
+              <OnlineBadge lastSeen={lastSeen} />
+            </div>
           </div>
         </header>
 
         {/* Masaüstü başlığı */}
         <header className="hidden items-center justify-between gap-4 px-8 pb-2 pt-7 lg:flex">
           <h1 className="text-title">{current?.label ?? 'İlaç İstasyonu'}</h1>
-          <OnlineBadge lastSeen={lastSeen} showAgo />
+          <div className="flex items-center gap-2">
+            {demoMode && <DemoTag />}
+            <OnlineBadge lastSeen={lastSeen} showAgo />
+          </div>
         </header>
 
         {!supabaseConfigured && (
@@ -152,5 +160,16 @@ function Brand({ name, subtitle }: { name: string; subtitle: string }) {
         <div className="text-meta text-ink-muted">İlaç İstasyonu · {subtitle}</div>
       </div>
     </div>
+  )
+}
+
+function DemoTag() {
+  return (
+    <span
+      className="rounded-full bg-accent-soft px-2 py-0.5 text-meta font-semibold text-accent-ink"
+      title="Demo modu: hatırlatma 1 dk, kaçırma 2 dk sonra"
+    >
+      Demo modu
+    </span>
   )
 }
