@@ -1,78 +1,136 @@
-# Doğrulamalı AI İlaç İstasyonu — Web uygulaması
+# HapFound
 
-ESP32 ilaç istasyonuyla senkron çalışan hasta/takipçi uygulaması (Vite + React + Supabase, PWA).
+**İlacınız doğru saatte, doğru kişiye, doğrulanarak.**
 
-## Kurulum
+HapFound, yaşlılar ve düzenli ilaç kullanan hastalar için geliştirilmiş, ESP32 tabanlı bir akıllı ilaç istasyonu ve onunla birlikte çalışan bir web takip uygulamasıdır. İstasyon ilaç saatinde hastayı uyarır. Bölmeyi yalnızca hastanın RFID kartıyla açar ve ilacın gerçekten alındığını doğrular. Hastanın seçtiği yakını (oğlu, doktoru, komşusu) her adımı web uygulamasından canlı izler.
+
+🔗 Canlı demo: https://tubitak-arge-hackathon.vercel.app
+
+> Çanakkale Milli Teknoloji Atölyesi hackathonu için geliştirilmiştir (Aralık 2026).
+
+---
+
+## Problem
+
+Düzenli ilaç kullanan hastalar, özellikle yaşlılar, ilaçlarını almayı unutabiliyor. Bazen "aldım mı, almadım mı?" diye karıştırıp aynı dozu ikinci kez alıyorlar. Basit ilaç kutuları ilacın gerçekten alınıp alınmadığını bilemiyor. Hastanın yakınları da durumu ancak telefonla arayarak öğrenebiliyor.
+
+## Çözüm
+
+| Adım | Ne olur? |
+| --- | --- |
+| 1. Uyarı | İlaç saati gelince istasyon buzzer ve RGB LED ile öter, hastanın telefonuna bildirim gider. |
+| 2. Doğrulama | Hasta RFID kartını okutur. Yalnızca o saatin bölmesi açılır; başka bir kart bölmeyi açmaz. |
+| 3. Teslim | Step motorla dönen bölmeli disk, doğru dozu hastaya sunar. Aynı doz ikinci kez istenirse istasyon vermez. |
+| 4. Takip | Her adım anında veritabanına düşer. Takipçi web uygulamasından canlı izler, doz kaçırılırsa uyarı alır. |
+
+---
+
+## Özellikler
+
+### Hasta ekranı
+- **Bugün:** Sıradaki ilacın adı, dozu ve kalan süresi. Bugünün ilaçları ve her birinin durumu (Bekliyor / Alındı / Kaçırıldı).
+- **Uzaktan ilaç verme:** "İlaç Ver" butonu istasyona hemen ilaç vermesi için komut gönderir.
+- **İlaç geçmişi:** Her verilen doz, nereden tetiklendiğiyle birlikte (RFID Kart veya Uygulama) canlı listelenir.
+- **Takipçilerim:** Hastayı takip eden kişiler ve yakınlıkları. Yeni takipçi davet etme.
+- **Ayarlar:** Hesap bilgileri ve bildirim izinleri (web push).
+- **Uyarılar:** Bildirimler kapalıysa ya da istasyon çevrimdışıysa ekranın üstünde uyarı bandı çıkar.
+
+### Takipçi ekranı
+- **Bugün:** Takip edilen kişinin özeti, istasyon durumu ve son görülme zamanı. Bugünkü uyum yüzdesi ve sıradaki ilaç.
+- **Zaman çizelgesi:** Her doz için 4 adım: Uyarıldı → Bölme açıldı → İlaç alındı → Su içildi.
+- **Canlı olaylar:** Sağ sütunda anlık akış. Kaçırılan dozlar kritik olarak işaretlenir ("Ayşe öğle ilacını almadı").
+- **Olaylar** ve **Ayarlar** sayfaları.
+
+### Genel
+- E-posta ve şifreyle giriş/kayıt. Hasta ve takipçi için iki ayrı rol.
+- Tek tıkla giriş yapılan iki demo hesabı: Ayşe (hasta), Mehmet (takipçi).
+- Dozdan belirli bir süre sonra alınmamışsa doz otomatik olarak "kaçırıldı" işaretlenir.
+- Duyarlı tasarım. Masaüstünde sol menü, içerik ve canlı olaylar sütunu; telefonda alt sekme çubuğu. iPhone'da Ana Ekrana eklenebilir (PWA).
+
+### Yapım aşamasında
+- Hasta: **Program** (ilaç saatlerini düzenleme) ve **Takipçiler** sayfaları
+- Takipçi: **Geçmiş** sayfası ve yapay zeka destekli **risk raporu** (ör. "Son 3 gündür akşam ilacı ortalama 2 saat gecikiyor")
+
+---
+
+## ⚠️ Bilinen sorun: ESP32 senkronu
+
+İstasyon ile web uygulaması normalde senkron çalışıyor. RFID ile ya da uygulamadan verilen dozlar 18 Aralık 2026'da canlı olarak kaydedildi. **Şu anda ise ESP32 ile site arasındaki senkron bozuk.** Bu yüzden canlı demoda istasyon "Çevrimdışı" görünüyor ve dozlar kaçırılmış olarak işaretleniyor. Web uygulamasının geri kalanı normal çalışıyor. Düzeltme üzerinde çalışılıyor.
+
+---
+
+## Mimari
+
+```
+┌──────────────┐   HTTPS (REST)    ┌──────────────────┐   Realtime    ┌──────────────────┐
+│  ESP32       │ ── olay yazar ──▶ │  Supabase        │ ────────────▶ │  Web uygulaması  │
+│  istasyon    │ ◀─ komut okur ─── │  Postgres + Auth │ ◀── komut ─── │  (hasta/takipçi) │
+└──────────────┘                   └──────────────────┘               └──────────────────┘
+```
+
+- **Cihaz → uygulama:** ESP32 her durum değişikliğinde bir olay yazar (uyarı, kart okundu, bölme açıldı, ilaç alındı, doz kaçırıldı…). Ayrıca belirli aralıklarla "hayattayım" sinyali gönderir. Uygulama bu olayları Supabase Realtime ile anında gösterir.
+- **Uygulama → cihaz:** Uygulama bir komut yazar (ör. "İlaç Ver"). ESP32 bekleyen komutları birkaç saniyede bir okur, uygular ve tamamlandı olarak işaretler.
+- **Tek doğruluk kaynağı:** Bir dozun alınıp alınmadığına cihaz karar verir. Çift doz koruması internet olmadan da çalışır.
+
+## Donanım
+
+| Parça | Görevi |
+| --- | --- |
+| ESP32 | Ana kontrolcü, Wi-Fi, saat (NTP) |
+| 28BYJ-48 step motor + ULN2003 sürücü | Bölmeli ilaç diskini döndürür |
+| RC522 RFID okuyucu + kart | Hastayı doğrular |
+| TCRT5000 IR sensör | İlacın bölmeden alındığını algılar |
+| Su seviyesi sensörü | İlacın suyla içildiğini teyit eder |
+| 16×2 I2C LCD | Cihaz üzerindeki mesajlar |
+| Buzzer + RGB LED | Sesli ve ışıklı uyarı |
+| 3D baskı döner disk | Bölmeli ilaç haznesi |
+
+## Teknoloji
+
+- **Web:** Vite, React, TypeScript, Tailwind CSS, React Router
+- **Arka uç:** Supabase (Postgres, Auth, Realtime, Edge Functions)
+- **Bildirim:** Web Push (VAPID), PWA
+- **Gömülü:** ESP32 (Arduino çatısı), REST üzerinden Supabase
+- **Yayın:** Vercel
+- **Tasarım:** Bricolage Grotesque ve Figtree fontları; kırmızı (#D92D20) yalnızca marka ve alarm için kullanılır.
+
+---
+
+## Yerelde çalıştırma
 
 ```bash
+git clone <repo-adresi>
+cd <repo-klasoru>
 npm install
-cp .env.example .env        # VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY'i doldurun
+cp .env.example .env    # Supabase bilgilerini doldurun
 npm run dev
 ```
 
-Veritabanı: Supabase SQL Editor'da sırayla `supabase/migrations/001…006` dosyalarını (006'dan önce `dose-scheduler` fonksiyonunu deploy edin), sonra `supabase/seed.sql`'i çalıştırın.
+`.env` içinde en az Supabase proje adresi ve anon anahtarı gerekir (ör. `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Web push için VAPID genel anahtarı da eklenir. Kesin değişken adları için repodaki `.env.example` dosyasına bakın.
 
-Cihaz simülatörü: `npm run sim -- normal` (senaryolar: normal, cift-doz, yetkisiz-kart, ilac-alinmadi, kacirildi, saat, sifirla).
-`npm run sim` cihaz gibi çalışır: ilaç saati gelince öter ve kart bekler (terminalde `k` = kart, `y` = tanınmayan kart).
-`--demo` demo modunu açar (hatırlatma 1 dk, kaçırma 2 dk).
+Veritabanı şeması ve örnek veriler `supabase/` klasöründedir.
 
-## Bildirimler (Web Push)
+## Demo hesapları
 
-### 1. VAPID anahtarları
+Giriş ekranındaki butonlarla şifre girmeden deneyebilirsiniz:
 
-```bash
-npm run vapid
-# isteğe bağlı iletişim adresi: npm run vapid -- mailto:siz@ornek.com
-```
+| Hesap | Rol | Ne görürsünüz? |
+| --- | --- | --- |
+| Ayşe Yılmaz | Hasta | İlaç programı, uzaktan ilaç verme, ilaç geçmişi |
+| Mehmet Yılmaz | Takipçi (oğlu) | Uyum yüzdesi, zaman çizelgesi, canlı olaylar |
 
-Bu komut `npx web-push generate-vapid-keys` ile aynı anahtarları üretir ve:
+---
 
-| Anahtar | Nereye | Gizli mi? |
-|---|---|---|
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | `supabase/functions/.env` → Supabase **Edge Function secret'ları** | **Evet** (git'e girmez) |
-| `VITE_VAPID_PUBLIC_KEY` (aynı açık anahtar) | `.env` ve **Vercel → Environment Variables** | Hayır |
+## Ekip
 
-Elle yapmak isterseniz: `npx web-push generate-vapid-keys`, çıkan Public Key'i `VITE_VAPID_PUBLIC_KEY` ve `VAPID_PUBLIC_KEY`'e, Private Key'i yalnızca `VAPID_PRIVATE_KEY` secret'ına koyun.
-**Gizli anahtar asla `VITE_` ile başlayan bir değişkene konmaz** (tarayıcıya gömülür).
-Anahtarı değiştirirseniz tüm telefonlar bildirimleri yeniden açmalıdır.
+<!-- Takım üyelerini ve rollerini buraya ekleyin -->
+| İsim | Rol |
+| --- | --- |
+| Berat Varlık | Web takip uygulaması |
+| … | Gömülü yazılım (ESP32) |
+| … | Donanım ve devre |
+| … | Mekanik / 3D tasarım |
 
-### 2. Edge Function `send-push`
+## Lisans
 
-Seçenek A — Supabase CLI (önerilen):
-
-```bash
-npx supabase login
-npx supabase secrets set --env-file supabase/functions/.env --project-ref <proje-ref>
-npx supabase functions deploy send-push --no-verify-jwt --use-api --project-ref <proje-ref>
-```
-
-Seçenek B — Panodan: Edge Functions → *Deploy a new function* → *Via Editor*, adı `send-push`,
-`supabase/functions/send-push/index.ts` içeriğini yapıştırın; fonksiyon ayarlarında **Verify JWT'yi kapatın**
-(fonksiyon kimliği kendisi doğrular). Edge Functions → Secrets'a üç VAPID değerini ekleyin.
-
-`<proje-ref>`: Supabase URL'sindeki `https://<proje-ref>.supabase.co` kısmı.
-
-Fonksiyon: `POST { user_ids?, title, body, url?, tag? }`. Kullanıcı oturumuyla yalnızca kendine,
-service role anahtarıyla istenen kullanıcılara gönderir; 404/410 dönen abonelikleri siler.
-
-### 3. iPhone'da deneme
-
-- iOS **16.4+** gerekir ve bildirim yalnızca **Ana Ekrana eklenmiş** uygulamada çalışır.
-- Uygulama **HTTPS** üzerinden açılmalı (Vercel adresi). `http://192.168…` ile iPhone'da push çalışmaz.
-- Safari'de açın → Paylaş → Ana Ekrana Ekle → Ana Ekrandaki simgeden açın → Ayarlar → **Bildirimleri aç** → **Test bildirimi gönder**.
-- Ekranı kilitleyin: bildirim kilit ekranında görünür; dokununca uygulama ilgili sayfada açılır.
-
-## İlaç saati bildirimi ve kaçırma takibi
-
-- `pg_cron` her dakika `dose-scheduler` Edge Function'ını çağırır (`006_cron.sql`).
-- Kararları SQL'deki `scheduler_tick()` verir (`005_scheduler.sql`): saat gelince hastaya bildirim, 10 dk sonra
-  hatırlatma, 30 dk sonra alınmadıysa `DOSE_MISSED` olayı + takipçilere bildirim, istasyon 5 dk sessizse
-  takipçilere günde bir uyarı. Demo modunda 1 dk / 2 dk. Her bildirim `notifications_log` ile bir kez gider.
-- İlaç programı değişince cihaza otomatik `SYNC_SCHEDULE` komutu gider.
-
-```bash
-npx supabase functions deploy dose-scheduler --no-verify-jwt --use-api --project-ref <proje-ref>
-```
-
-Cron görevini görmek: SQL Editor'da `select * from cron.job_run_details order by start_time desc limit 5;`
-Kapatmak: `select cron.unschedule('dose-scheduler');`
+<!-- Lisans türünü buraya yazın (ör. MIT) -->
