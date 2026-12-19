@@ -121,16 +121,11 @@ Giriş ekranındaki butonlarla şifre girmeden deneyebilirsiniz:
 
 ---
 
-## Ekip
+## Ekip | 404 Hap Not Found
 
-<!-- Takım üyelerini ve rollerini buraya ekleyin -->
 | İsim | Rol |
 | --- | --- |
 | Berat Varlık | Web takip uygulaması |
-| … | Gömülü yazılım (ESP32) |
-| … | Donanım ve devre |
-| … | Mekanik / 3D tasarım |
-
-## Lisans
-
-<!-- Lisans türünü buraya yazın (ör. MIT) -->
+| Samed Özdemir & Berat Varlık| Gömülü yazılım (ESP32) |
+| Mustafa Gencer & Samed Özdemir | Donanım ve devre |
+| Eray Turhan & Emirhan Kaplan | Mekanik / 3D tasarım |
